@@ -1,21 +1,23 @@
-Build an ERC20 token with a vesting vault. The owner can create vesting schedules for beneficiaries. Tokens unlock linearly over time and beneficiaries claim them manually.
-
-Core requirements
-1.
-Create a standard ERC20 token with a fixed total supply minted entirely to the deployer on construction. Name and symbol are constructor arguments.
-2.
-The deployer can call createVestingSchedule(address beneficiary, uint256 amount, uint256 startTime, uint256 duration). This transfers amount tokens from the deployer into the contract to be held in escrow.
-3.
-Each address may only have one active vesting schedule at a time. Revert if one already exists.
-4.
-Implement a vestedAmount(address beneficiary) view function that returns how many tokens have unlocked so far based on linear vesting between startTime and startTime + duration.
-5.
-Implement claim(): transfers all currently vested but unclaimed tokens to the caller. Track released per schedule so double-claiming is impossible.
-6.
-After all tokens in a schedule are claimed, the schedule must be deleted so the beneficiary can receive a new one in future.
-7.
-Write Foundry tests covering: schedule creation, vestedAmount at t=0, t=50%, and t=100% (use vm.warp), claim transfers correct amount, double-claim gives zero, and duplicate schedule reverts.
-Stretch goals
-Add a revoke(address beneficiary) function (owner only) that cancels a vesting schedule, releases already-vested tokens to the beneficiary, and returns unvested tokens to the owner.
-Add a cliff: tokens vest linearly but nothing can be claimed until a cliffDuration has passed since startTime.
-Allow multiple schedules per beneficiary by keying the mapping on (address, uint256 scheduleId) instead of just address.
+## Exercise 1 — Collectible badge system (NFT track)
+ 
+**Tags:** ERC721 · On-chain SVG · Intermediate
+ 
+Build a contract where an admin can mint achievement badges to any address. Each badge has a category, a level (1–3), and a title. The SVG artwork must be generated fully on-chain and visually reflect the badge level.
+ 
+### Core requirements
+ 
+1. The contract must be `ERC721`. Tokens are non-transferable (soulbound) — override `transferFrom` and `safeTransferFrom` to revert.
+2. Only an address with the `MINTER_ROLE` (use OpenZeppelin `AccessControl`, not `Ownable`) may call `mintBadge(address recipient, string category, uint8 level, string title)`.
+3. Each token stores: `category`, `level` (must be 1, 2, or 3 — revert otherwise), `title`, and `mintedAt` timestamp.
+4. `tokenURI` must return a fully on-chain base64-encoded JSON metadata string. No IPFS. The `image` field must itself be a base64-encoded SVG.
+5. The SVG must visually differ by level: level 1 = a plain border, level 2 = a double border, level 3 = a distinct shape or fill treatment. Category and title must appear as text inside the SVG.
+6. Write a `getBadgesByOwner(address owner)` view function that returns an array of all token IDs owned by that address.
+7. Write Foundry tests covering: minting succeeds with correct role, minting reverts without role, level validation reverts, transfer revert, and `tokenURI` returns a non-empty string for a valid token.
+ 
+### Stretch goals
+ 
+- Add a `upgradeBadge(uint256 tokenId)` function that bumps level 1 → 2 or 2 → 3, callable only by the minter. The SVG must update accordingly.
+- Emit a custom event `BadgeUpgraded(uint256 tokenId, uint8 newLevel)` and test that it fires with the correct args.
+- Add a per-category cap: no more than 50 badges per category can ever be minted. Track this in a mapping.
+ 
+---
